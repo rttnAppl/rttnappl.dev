@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>og.png generator — rttnAppl</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@300;400;600;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;padding:24px;background:#F4F4F4;font-family:'Geist Mono',ui-monospace,monospace;font-size:13px;color:#4A4A4A}
+canvas{display:block;width:1200px;max-width:100%;height:auto;background:#FFFFFF;box-shadow:0 0 0 1px #E0E0E0}
+p{margin:0 0 14px}
+</style>
+</head>
+<body>
+<p>Share-preview image for rttnappl.dev (1200×630). Right-click → Save image as… → og.png, then upload it to the repo root.</p>
+<canvas id="og" width="2400" height="1260"></canvas>
+<p id="status" style="margin-top:14px">loading fonts…</p>
+<script>
+(function () {
+  var W = 1200, H = 630;
+  var F = '"Geist Mono", ui-monospace, monospace';
+  var cv = document.getElementById('og');
+  var ctx = cv.getContext('2d');
+  ctx.scale(2, 2);
+
+  function draw() {
+    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
+
+    // header
+    ctx.textBaseline = 'alphabetic';
+    ctx.font = '600 20px ' + F; ctx.fillStyle = '#1A1A1A'; ctx.textAlign = 'left';
+    ctx.fillText('rttnAppl.dev', 56, 64);
+    ctx.font = '400 20px ' + F; ctx.fillStyle = '#6E6E6E'; ctx.textAlign = 'right';
+    ctx.fillText('reality is our playground.', W - 56, 64);
+
+    // particle wordmark
+    var fw = 1088, fh = 330, ox = 56, oy = 110;
+    var off = document.createElement('canvas'); off.width = fw; off.height = fh;
+    var o = off.getContext('2d');
+    var fs = Math.min(fh * 0.8, (fw * 0.96) / 4.85);
+    o.font = '800 ' + fs + 'px ' + F; o.textAlign = 'center'; o.textBaseline = 'middle'; o.fillStyle = '#000';
+    o.fillText('rttnAppl', fw / 2, fh / 2 + fs * 0.04);
+    var d = o.getImageData(0, 0, fw, fh).data;
+    var cell = 8, ink = '#%@&*+=';
+    var acc = ['#4E6FB0', '#9A5B9E', '#4E9AA5', '#5E9E6B', '#C9A13B', '#C0574F'];
+    var seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    ctx.font = '400 ' + (cell + 2) + 'px ' + F; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    var cx = fw * 0.78, cy = fh * 0.5, R = 70;
+    for (var y = cell / 2; y < fh; y += cell) {
+      for (var x = cell / 2; x < fw; x += cell) {
+        var a = d[((y | 0) * fw + (x | 0)) * 4 + 3];
+        if (a > 110) {
+          var px = x, py = y, col = a > 220 ? '#1A1A1A' : '#5A5A5A';
+          var dx = x - cx, dy = y - cy, dd = Math.sqrt(dx * dx + dy * dy);
+          if (dd < R) { var f = (1 - dd / R) * 26; px += dx / (dd || 1) * f; py += dy / (dd || 1) * f; col = acc[(rnd() * 6) | 0]; }
+          ctx.fillStyle = col; ctx.fillText(ink[(rnd() * 7) | 0], ox + px, oy + py);
+        } else if (rnd() < 0.045) {
+          ctx.fillStyle = '#C9C9C9'; ctx.fillText('\u00b7', ox + x, oy + y);
+        }
+      }
+    }
+
+    // verbs line, centred, "crushing." in grey
+    ctx.font = '300 44px ' + F; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    var parts = [['solving. ', '#1A1A1A'], ['crushing. ', '#8A8A8A'], ['building.', '#1A1A1A']];
+    var total = 0; parts.forEach(function (p) { total += ctx.measureText(p[0]).width; });
+    var sx = (W - total) / 2;
+    parts.forEach(function (p) { ctx.fillStyle = p[1]; ctx.fillText(p[0], sx, 566); sx += ctx.measureText(p[0]).width; });
+  }
+
+  function finish() {
+    draw();
+    var status = document.getElementById('status');
+    var geist = document.fonts && document.fonts.check('800 40px "Geist Mono"');
+    status.textContent = geist ? 'drawn with Geist Mono.' : 'Geist Mono did not load — drawn with a fallback font.';
+    // Hand the PNG back to a GitHub upload page that opened this one (used to update the repo).
+    if (window.opener && geist) {
+      var out = document.createElement('canvas'); out.width = W; out.height = H;
+      out.getContext('2d').drawImage(cv, 0, 0, W, H);
+      out.toBlob(function (blob) {
+        blob.arrayBuffer().then(function (buf) {
+          try { window.opener.postMessage({ og: buf }, 'https://github.com'); status.textContent += ' sent to GitHub.'; } catch (e) {}
+        });
+      }, 'image/png');
+    }
+  }
+
+  var weights = ['300 44px', '400 20px', '600 20px', '800 100px'];
+  if (document.fonts && document.fonts.load) {
+    Promise.all(weights.map(function (w) { return document.fonts.load(w + ' "Geist Mono"'); }))
+      .then(finish, finish);
+  } else { finish(); }
+})();
+</script>
+</body>
+</html>
