@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>rttnAppl — solving. crushing. building.</title>
+<meta name="description" content="rttnAppl.dev — solving, crushing, building. Reality is our playground.">
+<meta name="theme-color" content="#ffffff">
+<link rel="canonical" href="https://rttnappl.dev/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rttnappl.dev/">
+<meta property="og:title" content="rttnAppl — solving. crushing. building.">
+<meta property="og:description" content="Reality is our playground.">
+<meta property="og:image" content="https://rttnappl.dev/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@300;400;600;800&amp;display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1A1A1A;--mute:#6E6E6E;--dim:#8A8A8A;--line:#E6E6E6;--under:#CFCFCF;--blue:#4E6FB0}
+*{box-sizing:border-box}
+html,body{margin:0;background:#FFFFFF;color:var(--ink)}
+body{font-family:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--under)}
+a:hover{color:var(--blue);border-color:var(--blue)}
+a:focus-visible,button:focus-visible{outline:1px dashed var(--mute);outline-offset:4px}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.page{min-height:100vh;min-height:100svh;max-width:1360px;margin:0 auto;padding:28px 40px 36px;display:flex;flex-direction:column;justify-content:space-between;gap:32px}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:12px 24px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.brand{color:var(--ink);font-weight:600}
+main{display:flex;flex-direction:column;gap:8px;margin-top:clamp(12px,5vh,48px)}
+#field{display:block;width:100%;height:min(560px,56vh);cursor:crosshair;touch-action:none}
+.fallback{display:none;margin:0;text-align:center;font-weight:800;font-size:clamp(64px,16vw,220px);letter-spacing:-0.04em;line-height:1}
+h1{margin:0;text-align:center;font-weight:300;font-size:clamp(20px,4.2vw,60px);line-height:1.1;letter-spacing:-0.04em;white-space:nowrap}
+.dim{color:var(--dim)}
+.tilt-row{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:12px;color:var(--mute)}
+.tilt-row[hidden]{display:none}
+.tilt{font:inherit;font-size:12px;min-height:44px;padding:0 16px;border:1px solid #DADADA;background:#FFFFFF;color:var(--ink);border-radius:22px;cursor:pointer}
+footer{display:flex;justify-content:center;align-items:baseline;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--mute);padding-top:40px}
+
+@media (max-width:719px){
+  .page{padding:22px 22px 24px;gap:20px}
+  header{font-size:12px}
+  .brand{font-size:14px}
+  main{margin-top:28px;gap:20px}
+  #field{height:min(420px,52svh)}
+  h1{font-size:min(20px,calc((100vw - 44px) / 16.5));letter-spacing:-0.03em;line-height:1.2}
+  .arrow{display:none}
+  footer{flex-direction:column;align-items:flex-start;gap:6px;font-size:12px;border-top:1px solid var(--line);padding-top:14px}
+  footer a{padding:4px 0}
+}
+</style>
+<noscript><style>#field{display:none}.fallback{display:block}</style></noscript>
+</head>
+<body>
+<div class="page">
+  <header>
+    <span class="brand">rttnAppl.dev</span>
+    <span>reality is our playground.</span>
+  </header>
+
+  <main>
+    <canvas id="field" aria-hidden="true"></canvas>
+    <p class="fallback" aria-hidden="true">rttnAppl</p>
+    <h1><span class="sr">rttnAppl — </span>solving. <span class="dim">crushing.</span> building.</h1>
+    <div class="tilt-row" id="tiltRow" hidden>
+      <span id="hint">drag a finger through it</span>
+      <button class="tilt" id="tilt" type="button">enable tilt</button>
+    </div>
+  </main>
+
+  <footer>
+    <span>get in touch, let's build something together<span class="arrow" aria-hidden="true"> →</span></span>
+    <a href="mailto:hello@rttnappl.dev">hello@rttnappl.dev</a>
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var cv = document.getElementById('field');
+  var ctx = cv.getContext('2d');
+  if (!ctx) { return; }
+  var reduceMq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  var ACCENTS = ['#4E6FB0', '#9A5B9E', '#4E9AA5', '#5E9E6B', '#C9A13B', '#C0574F'];
+  var INK = '#%@&*+=';
+  var FAMILY = '"Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
+
+  var parts = [], W = 0, H = 0, cell = 9, R = 110, narrow = false;
+  var mx = -1e4, my = -1e4, active = false, gx = 0, gy = 0;
+  var running = false, raf = 0, ready = false;
+
+  function build() {
+    var w = cv.clientWidth, h = cv.clientHeight;
+    if (!w || !h) { return; }
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    W = w; H = h; narrow = w < 640;
+
+    var off = document.createElement('canvas');
+    off.width = w; off.height = h;
+    var o = off.getContext('2d');
+    o.textAlign = 'center'; o.textBaseline = 'middle'; o.fillStyle = '#000';
+    var fs;
+    if (!narrow) {
+      cell = 9; R = 110;
+      fs = Math.min(h * 0.8, (w * 0.96) / 4.85);
+      o.font = '800 ' + fs + 'px ' + FAMILY;
+      o.fillText('rttnAppl', w / 2, h / 2 + fs * 0.04);
+    } else {
+      cell = 7; R = 70;
+      fs = Math.min(h * 0.44, (w * 0.96) / 2.45);
+      o.font = '800 ' + fs + 'px ' + FAMILY;
+      o.fillText('rttn', w / 2, h * 0.29);
+      o.fillText('Appl', w / 2, h * 0.73);
+    }
+    var data = o.getImageData(0, 0, w, h).data;
+    var dust = narrow ? 0.04 : 0.045;
+    var list = [];
+    for (var y = cell / 2; y < h; y += cell) {
+      for (var x = cell / 2; x < w; x += cell) {
+        var a = data[((y | 0) * w + (x | 0)) * 4 + 3];
+        if (a > 110) {
+          list.push({ hx: x, hy: y, x: x, y: y, vx: 0, vy: 0, g: INK[(Math.random() * INK.length) | 0], c: a > 220 ? '#1A1A1A' : '#5A5A5A', acc: ACCENTS[(Math.random() * 6) | 0] });
+        } else if (Math.random() < dust) {
+          list.push({ hx: x, hy: y, x: x, y: y, vx: 0, vy: 0, g: '\u00b7', c: '#C9C9C9', acc: '#A8A8A8' });
+        }
+      }
+    }
+    parts = list;
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.font = '400 ' + (cell + 2) + 'px ' + FAMILY;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i];
+      var disp = Math.abs(p.x - p.hx) + Math.abs(p.y - p.hy);
+      ctx.fillStyle = disp > 5 ? p.acc : p.c;
+      ctx.fillText(p.g, p.x, p.y);
+    }
+  }
+
+  function step() {
+    var R2 = R * R, k = narrow ? 0.05 : 0.055, damp = narrow ? 0.82 : 0.83, push = narrow ? 5 : 5.5;
+    var moving = false;
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i];
+      if (active) {
+        var dx = p.x - mx, dy = p.y - my, d2 = dx * dx + dy * dy;
+        if (d2 < R2) { var d = Math.sqrt(d2) || 1, f = (1 - d / R) * push; p.vx += dx / d * f; p.vy += dy / d * f; }
+      }
+      p.vx += (p.hx - p.x) * k + gx; p.vy += (p.hy - p.y) * k + gy;
+      p.vx *= damp; p.vy *= damp;
+      p.x += p.vx; p.y += p.vy;
+      if (!moving && (Math.abs(p.vx) + Math.abs(p.vy) > 0.03)) { moving = true; }
+    }
+    draw();
+    if (moving || active) { raf = requestAnimationFrame(step); }
+    else { running = false; }
+  }
+
+  function wake() {
+    if (!ready || running || reduceMq.matches || document.hidden) { return; }
+    running = true;
+    raf = requestAnimationFrame(step);
+  }
+
+  function pointer(e) {
+    if (reduceMq.matches) { return; }
+    var r = cv.getBoundingClientRect();
+    mx = e.clientX - r.left; my = e.clientY - r.top;
+    active = true; wake();
+  }
+  function release() { active = false; }
+  cv.addEventListener('pointermove', pointer);
+  cv.addEventListener('pointerdown', pointer);
+  cv.addEventListener('pointerleave', release);
+  cv.addEventListener('pointerup', function (e) { if (e.pointerType !== 'mouse') { release(); } });
+  cv.addEventListener('pointercancel', release);
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { cancelAnimationFrame(raf); running = false; } else { wake(); }
+  });
+
+  var lastW = 0, lastH = 0, rt = 0;
+  window.addEventListener('resize', function () {
+    clearTimeout(rt);
+    rt = setTimeout(function () {
+      if (cv.clientWidth === lastW && cv.clientHeight === lastH) { return; }
+      lastW = cv.clientWidth; lastH = cv.clientHeight;
+      build(); draw();
+    }, 150);
+  });
+
+  if (reduceMq.addEventListener) {
+    reduceMq.addEventListener('change', function () { if (reduceMq.matches) { active = false; gx = gy = 0; build(); draw(); } });
+  }
+
+  // Tilt (phones): shown only on touch devices that report orientation.
+  var tiltRow = document.getElementById('tiltRow');
+  var hint = document.getElementById('hint');
+  var touch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+  function onTilt(e) {
+    if (reduceMq.matches) { return; }
+    var cl = function (v) { return Math.max(-1, Math.min(1, v)); };
+    gx = cl((e.gamma || 0) / 35) * 2.2;
+    gy = cl(((e.beta || 0) - 40) / 35) * 2.2;
+    if (Math.abs(gx) < 0.15) { gx = 0; }
+    if (Math.abs(gy) < 0.15) { gy = 0; }
+    if (gx || gy) { wake(); }
+  }
+  if (touch && window.DeviceOrientationEvent && !reduceMq.matches) {
+    tiltRow.hidden = false;
+    document.getElementById('tilt').addEventListener('click', function () {
+      var D = window.DeviceOrientationEvent;
+      var start = function () { window.addEventListener('deviceorientation', onTilt); hint.textContent = 'tilt your phone — the letters slide'; };
+      if (typeof D.requestPermission === 'function') {
+        D.requestPermission().then(function (s) {
+          if (s === 'granted') { start(); } else { hint.textContent = 'tilt not allowed — drag instead'; }
+        }).catch(function () { hint.textContent = 'tilt unavailable — drag instead'; });
+      } else { start(); }
+    });
+  }
+
+  function init() {
+    if (ready) { return; }
+    ready = true;
+    lastW = cv.clientWidth; lastH = cv.clientHeight;
+    build(); draw();
+  }
+  // Wait for Geist Mono so the wordmark is sampled from the right letters;
+  // fall back to the system monospace after 2.5 s, and resample if the font arrives later.
+  if (document.fonts && document.fonts.load) {
+    var timer = setTimeout(init, 2500);
+    document.fonts.load('800 64px "Geist Mono"').then(function () {
+      if (ready) { build(); draw(); } else { clearTimeout(timer); init(); }
+    }, init);
+  } else { init(); }
+})();
+</script>
+</body>
+</html>
