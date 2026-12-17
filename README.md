@@ -11,7 +11,8 @@ Plain HTML, CSS and JavaScript. No build step, no dependencies.
 | `index.html` | The page. The wordmark is drawn on a `<canvas>` as ~3,000 characters that scatter from the pointer (or a finger, or phone tilt) and spring back. |
 | `404.html` | "reality not found" page, served by GitHub Pages for any missing URL. |
 | `favicon.svg`, `apple-touch-icon.png` | Browser tab and iPhone home-screen icons. |
-| `og.png` | 1200×630 preview image used when the link is shared. |
+| `og.png` | 1200×630 preview image used when the link is shared (WhatsApp, iMessage, Slack, LinkedIn…). |
+| `og-generator.html` | Draws `og.png` in Geist Mono. Open https://rttnappl.dev/og-generator.html, right-click the image → Save image as… `og.png`, upload it here. Not linked from the site and marked noindex. |
 | `CNAME` | Tells GitHub Pages the custom domain is `rttnappl.dev`. Don't delete it. |
 | `.nojekyll` | Tells GitHub Pages to serve the files as they are, without Jekyll processing. |
 
@@ -22,6 +23,10 @@ All copy is in `index.html` between `<header>` and `</footer>`. The wordmark tex
 ## Preview locally
 
 Open `index.html` in a browser. Phone tilt only works over HTTPS, so test that on the live site.
+
+## Share preview caching
+
+Apps keep the first preview they fetch for days. After changing `og.png`, refresh LinkedIn with its Post Inspector and Facebook/Messenger with the Sharing Debugger; WhatsApp and iMessage update on their own over time.
 
 ## Behaviour notes
 
